@@ -301,3 +301,21 @@ test('unsupported and dead patterns are refused', () => {
   commit(dir);
   fails(run(dir, '--check-pr', 'HEAD'), /match no file: lib/);
 });
+
+test('--auto-tag accepts that another run pushed the same tag first', () => {
+  const dir = makeRepo({ tag: false });
+  const remote = fs.mkdtempSync(path.join(os.tmpdir(), 'release-kit-remote-'));
+  made.push(remote);
+  git(remote, 'init', '-q', '--bare');
+  git(dir, 'remote', 'add', 'origin', remote);
+  git(dir, 'tag', '-a', 'v0.3.0', '-m', 'the other run');
+  git(dir, 'push', '-q', 'origin', 'v0.3.0');
+  const first = git(remote, 'rev-parse', 'v0.3.0');
+  git(dir, 'tag', '-d', 'v0.3.0');
+  passes(run(dir, '--auto-tag', '--push'), /another run has just tagged v0\.3\.0/);
+  assert.equal(git(remote, 'rev-parse', 'v0.3.0'), first);
+  git(dir, 'tag', '-d', 'v0.3.0');
+  write(dir, 'src/late.js', 'x');
+  commit(dir);
+  fails(run(dir, '--auto-tag', '--push'), /after v0\.3\.0 without a new version: src\/late\.js/);
+});

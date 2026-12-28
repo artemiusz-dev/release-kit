@@ -335,6 +335,12 @@ function autoTag(repo, config, { push }) {
     const pushed = git(repo, ['push', 'origin', `refs/tags/${tag}`], { check: false });
     if (!pushed.ok) {
       git(repo, ['tag', '-d', tag]);
+      // Two pushes to main close together: the other run was first with the same version.
+      if (git(repo, ['fetch', '--no-tags', 'origin', `refs/tags/${tag}:refs/tags/${tag}`], { check: false }).ok) {
+        const older = git(repo, ['merge-base', '--is-ancestor', tag, 'HEAD'], { check: false }).ok;
+        if (older) requireNothingUnreleased(repo, config, tag);
+        return { tag, message: `another run has just tagged ${tag}, nothing to tag` };
+      }
       throw new ReleaseError(`cannot push ${tag} (the job needs contents: write):\n${pushed.err}`);
     }
   }

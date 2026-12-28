@@ -40,7 +40,7 @@ when it reaches `main`, CI tags it `vX.Y.Z` and publishes a GitHub release. Nobo
        - uses: actions/checkout@v7
          with:
            fetch-depth: 0
-       - uses: artemiusz-dev/release-kit@v1.0.0
+       - uses: artemiusz-dev/release-kit@v1.0.1
 
    release:
      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -52,7 +52,7 @@ when it reaches `main`, CI tags it `vX.Y.Z` and publishes a GitHub release. Nobo
        - uses: actions/checkout@v7
          with:
            fetch-depth: 0
-       - uses: artemiusz-dev/release-kit@v1.0.0
+       - uses: artemiusz-dev/release-kit@v1.0.1
    ```
 
 Good to know:
@@ -66,11 +66,11 @@ Good to know:
 In the branch, before the pull request (or before a direct commit to `main`):
 
 ```bash
-npx --yes github:artemiusz-dev/release-kit#v1.0.0 --prepare minor
+npx --yes --allow-git=root github:artemiusz-dev/release-kit#v1.0.1 --prepare minor
 ```
 
 This writes the version and adds the CHANGELOG heading. Describe the change under it and commit everything
-together. `--help` lists the other commands.
+together. `--help` lists the other commands. npm 12 refuses packages from git without `--allow-git=root`.
 
 Stacked pull requests are checked against their own base, so each one bumps over the one below it. If two
 pull requests took the same version, the second one bumps again after the first is merged. Versions that reach

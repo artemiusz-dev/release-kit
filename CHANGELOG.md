@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 - 2026-12-28
+
+- Two pushes to the default branch close together no longer fail the release job when both carry the same version.
+- The documented `npx` command works with npm 12, which refuses packages from git by default.
+
 ## 1.0.0 - 2026-12-28
 
 - `release.cjs`: prepares a version, checks it in a pull request, tags it on the default branch and prints

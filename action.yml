@@ -60,5 +60,6 @@ runs:
           echo "release: $TAG is already published"
         else
           node "$KIT/release.cjs" --notes "${TAG#v}" > "$RUNNER_TEMP/release-notes.md"
-          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md" \
+            || gh release view "$TAG" >/dev/null   # another run may have published it in between
         fi
