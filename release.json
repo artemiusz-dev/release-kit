@@ -1,0 +1,5 @@
+{
+  "name": "release-kit",
+  "versionFiles": ["package.json"],
+  "shipped": ["release.cjs", "action.yml", "package.json"]
+}

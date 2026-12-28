@@ -1,0 +1,17 @@
+{
+  "name": "release-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One release scheme for every repository: a version per pull request, a tag and a GitHub release on merge.",
+  "license": "MIT",
+  "bin": {
+    "release-kit": "release.cjs"
+  },
+  "files": ["release.cjs"],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,64 @@
+name: release-kit
+description: Checks the version in a pull request; on the default branch tags it and publishes a GitHub release.
+
+# The caller checks out the repository with fetch-depth: 0 first. On a push to the default branch the
+# job needs `permissions: contents: write`.
+runs:
+  using: composite
+  steps:
+    - name: Check the version in the pull request
+      if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+      shell: bash
+      env:
+        KIT: ${{ github.action_path }}
+        BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+      # base.sha can be older than the main that GitHub merged into the checked out commit, and main's own
+      # version bump would then pass for the pull request's. The merge commit's first parent is exact.
+      run: |
+        if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ] \
+          && git rev-parse --verify --quiet 'HEAD^2' >/dev/null; then
+          BASE=$(git rev-parse 'HEAD^1')
+        fi
+        node "$KIT/release.cjs" --check-pr "$BASE"
+
+    # A check that was asked for but looked at nothing must not be green.
+    - name: Refuse events without a check
+      if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && github.event_name != 'push'
+      shell: bash
+      run: |
+        echo "::error::release-kit runs on pull_request, merge_group and push, not on $GITHUB_EVENT_NAME"
+        exit 1
+
+    - name: Check a tag pushed by hand
+      if: github.event_name == 'push' && github.ref_type == 'tag'
+      shell: bash
+      env:
+        KIT: ${{ github.action_path }}
+      run: node "$KIT/release.cjs" --verify-tag "$GITHUB_REF_NAME"
+
+    - name: Tag the version
+      id: tag
+      if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      shell: bash
+      env:
+        KIT: ${{ github.action_path }}
+      run: |
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        node "$KIT/release.cjs" --auto-tag --push --github-output "$GITHUB_OUTPUT"
+
+    # Also publishes a release that an earlier run tagged but failed to publish.
+    - name: Publish the GitHub release
+      if: steps.tag.outputs.tag != ''
+      shell: bash
+      env:
+        KIT: ${{ github.action_path }}
+        TAG: ${{ steps.tag.outputs.tag }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if gh release view "$TAG" >/dev/null 2>&1; then
+          echo "release: $TAG is already published"
+        else
+          node "$KIT/release.cjs" --notes "${TAG#v}" > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+        fi
