@@ -40,7 +40,7 @@ when it reaches `main`, CI tags it `vX.Y.Z` and publishes a GitHub release. Nobo
        - uses: actions/checkout@v7
          with:
            fetch-depth: 0
-       - uses: artemiusz-dev/release-kit@v1.0.1
+       - uses: artemiusz-dev/release-kit@v1.1.0
 
    release:
      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -52,8 +52,31 @@ when it reaches `main`, CI tags it `vX.Y.Z` and publishes a GitHub release. Nobo
        - uses: actions/checkout@v7
          with:
            fetch-depth: 0
-       - uses: artemiusz-dev/release-kit@v1.0.1
+       - uses: artemiusz-dev/release-kit@v1.1.0
    ```
+
+### Claude Code plugins
+
+A plugin repository gets its usual checks from one shared workflow, `plugin-checks.yml`:
+`claude plugin validate --strict`, gitleaks over the full history, and the version check from step 3. Its own
+CI keeps only the tests and the release job:
+
+```yaml
+jobs:
+  test:
+    # the repository's own tests
+
+  checks:
+    uses: artemiusz-dev/release-kit/.github/workflows/plugin-checks.yml@v1.1.0
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, checks]
+    # the rest as in step 3
+```
+
+The versions of Claude Code and gitleaks are pinned in that workflow, so an update is one change here. Set
+`with: { plugin: false }` for a repository that is not a plugin.
 
 Good to know:
 
@@ -66,7 +89,7 @@ Good to know:
 In the branch, before the pull request (or before a direct commit to `main`):
 
 ```bash
-npx --yes --allow-git=root github:artemiusz-dev/release-kit#v1.0.1 --prepare minor
+npx --yes --allow-git=root github:artemiusz-dev/release-kit#v1.1.0 --prepare minor
 ```
 
 This writes the version and adds the CHANGELOG heading. Describe the change under it and commit everything

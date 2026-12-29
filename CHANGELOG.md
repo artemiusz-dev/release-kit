@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 2026-12-29
+
+- `plugin-checks.yml`, a workflow that plugin repositories call from their CI: plugin validation, gitleaks and
+  the version check, with the tool versions pinned in one place.
+
 ## 1.0.1 - 2026-12-28
 
 - Two pushes to the default branch close together no longer fail the release job when both carry the same version.

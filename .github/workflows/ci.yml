@@ -22,18 +22,15 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - run: npm test
 
-  version:
-    if: github.event_name == 'pull_request' || github.ref_type == 'tag'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: ./
+  checks:
+    # The workflow that plugin repositories call, run on this repository; release-kit itself is not a plugin.
+    uses: ./.github/workflows/plugin-checks.yml
+    with:
+      plugin: false
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test]
+    needs: [test, checks]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
