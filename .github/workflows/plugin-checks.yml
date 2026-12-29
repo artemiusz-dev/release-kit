@@ -1,0 +1,59 @@
+name: Plugin checks
+
+# The checks every Claude Code plugin repository needs, called from its own CI (see README.md):
+# plugin manifests and frontmatter, secrets in the history, the version in a pull request or a hand-made tag.
+# Tests stay in the caller, and so does the release job, which waits for both.
+on:
+  workflow_call:
+    inputs:
+      plugin:
+        description: Validate the repository as a Claude Code plugin.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    if: inputs.plugin && github.ref_type != 'tag'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      # Pinned: a new release can add warnings, which should not break unrelated changes.
+      - run: npm install -g @anthropic-ai/claude-code@2.1.358
+      - run: claude plugin validate . --strict
+
+  secrets:
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # The CLI over the full history: gitleaks-action's push range breaks on the root commit.
+      - name: Scan full history with gitleaks
+        env:
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" detect --redact -v --exit-code=2 --log-opts="--no-merges"
+
+  version:
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # The action from the same commit as this workflow, so the caller pins one version for both.
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .release-kit
+      - uses: ./.release-kit
