@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2026-12-30
+
+- Node 22 or newer: Node 20 is no longer supported upstream. The script itself is unchanged.
+- Dependabot proposes updates of the pinned actions.
+
 ## 1.1.0 - 2026-12-29
 
 - `plugin-checks.yml`, a workflow that plugin repositories call from their CI: plugin validation, gitleaks and
